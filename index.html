@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#141c1a">
+    <meta name="description" content="Gloam is a cozy little inn at the edge of a haunted sea. Play the first prototype in your browser.">
+    <title>Gloam — Keep a light on</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="src/app.js"></script>
+  </head>
+  <body>
+    <div class="site-shell">
+      <header class="site-header">
+        <a class="wordmark" href="#home" aria-label="Gloam home"><span class="wordmark-icon">✳</span> GLOAM<span class="wordmark-dot">.</span></a>
+        <nav aria-label="Main navigation">
+          <a href="#about">The story</a>
+          <a href="#play">The prototype</a>
+          <a class="nav-cta" href="#play">Enter the inn <span>↗</span></a>
+        </nav>
+      </header>
+
+      <main id="home">
+        <section class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-line"></span> A LITTLE LIGHT IN THE DARK</p>
+            <h1>Come in.<br><em>The fog</em> is<br>rolling in.</h1>
+            <p class="hero-description">A cozy inn. A haunted coast. A light worth keeping on. Welcome to <strong>Gloam</strong>, a little game about making a home at the edge of the unknown.</p>
+            <div class="hero-actions">
+              <a class="button button-gold" href="#play">Play the prototype <span>↗</span></a>
+              <a class="text-link" href="#about">Discover Gloam <span>↓</span></a>
+            </div>
+            <div class="hero-footnote"><span class="pulse-dot"></span> AN EARLY LITTLE LOOK AT GLOAM</div>
+          </div>
+          <div class="hero-art" role="img" aria-label="A lighthouse inn glowing warmly on a misty coast">
+            <div class="art-label"><span>THE LAST LIGHT INN</span><span>EST. SOMEWHERE, SOMETIME</span></div>
+            <div class="moon"></div>
+            <div class="stars star-one">✦</div><div class="stars star-two">✧</div><div class="stars star-three">✦</div>
+            <div class="light-beam"></div>
+            <div class="distant-hill"></div>
+            <div class="lighthouse"><div class="tower-roof"></div><div class="tower-light"></div><div class="tower-body"><i></i><i></i></div></div>
+            <div class="inn"><div class="chimney"></div><div class="inn-roof"></div><div class="inn-wall"><div class="window w1"></div><div class="window w2"></div><div class="window w3"></div><div class="window w4"></div><div class="door"></div></div></div>
+            <div class="ground"></div><div class="mist mist-one"></div><div class="mist mist-two"></div>
+            <div class="art-caption"><span>01 / A PLACE TO BELONG</span><span>✳</span></div>
+          </div>
+          <div class="hero-index">SCROLL TO EXPLORE <span>↓</span></div>
+        </section>
+
+        <section class="intro section-wrap" id="about">
+          <div class="section-kicker"><span>01 / THE WORLD OF GLOAM</span><span class="kicker-star">✳</span></div>
+          <div class="intro-grid">
+            <h2>Somewhere between<br><em>comfort</em> and the unknown.</h2>
+            <div><p>On an island at the edge of the map, the Last Light Inn welcomes anyone seeking shelter. Even those who aren’t quite living.</p><p>Make it a place worth coming back to. Just remember to keep the lamp lit when the fog rolls in.</p></div>
+          </div>
+          <div class="pillars">
+            <article><span class="pillar-icon">☼</span><span class="pillar-number">01</span><h3>Make yourself at home</h3><p>Cook a warm meal, tend to your guests, and find comfort in the little things.</p><span class="pillar-tag">BY DAY</span></article>
+            <article><span class="pillar-icon">✳</span><span class="pillar-number">02</span><h3>Prepare for the dark</h3><p>Make the inn your own. A little warmth and a few thoughtful wards go a long way.</p><span class="pillar-tag">AT DUSK</span></article>
+            <article><span class="pillar-icon">☾</span><span class="pillar-number">03</span><h3>Keep the light burning</h3><p>Face what comes in with the fog, look after one another, and make it to morning.</p><span class="pillar-tag">THROUGH THE NIGHT</span></article>
+          </div>
+        </section>
+
+        <section class="play-section" id="play">
+          <div class="section-wrap">
+            <div class="section-kicker"><span>02 / YOUR FIRST NIGHT</span><span class="kicker-star">✳</span></div>
+            <div class="play-heading"><div><p class="eyebrow">A SMALL, PLAYABLE PROTOTYPE</p><h2>There’s room <em>at the inn.</em></h2></div><p>One inn, three guests, and something in the fog. Your choices during the day will follow you into the night.</p></div>
+            <div id="game" class="game" aria-live="polite"></div>
+            <p class="prototype-note"><span>✳</span> This is an early single-player prototype. The world of Gloam is still growing.</p>
+          </div>
+        </section>
+      </main>
+      <footer class="site-footer section-wrap"><a class="wordmark" href="#home"><span class="wordmark-icon">✳</span> GLOAM<span class="wordmark-dot">.</span></a><p>A LITTLE LIGHT IN THE DARK.</p><a href="#home">BACK TO THE TOP ↑</a></footer>
+    </div>
+  </body>
+</html>
