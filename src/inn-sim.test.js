@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createInn, updateInn, setDestination, movePlayer, careForGuest, tendLamp, advanceInn } from "./inn-sim.js";
+import { createInn, updateInn, setDestination, movePlayer, careForGuest, doChore, tendLamp, advanceInn } from "./inn-sim.js";
 
 test("helpers travel to their assigned guests and spend supplies once", () => {
   const state = createInn();
@@ -45,6 +45,10 @@ test("light and nearby helpers protect cared-for guests across the night", () =>
   assert.equal(state.recap.frightened, 3);
   assert.equal(state.supplies, 1);
   advanceInn(state);
+  assert.equal(state.phase, "morning");
+  updateInn(state, 20);
+  assert.ok(state.chores.every((chore) => chore.done));
+  advanceInn(state);
   assert.equal(state.day, 2);
   assert.equal(state.phase, "day");
   assert.equal(state.supplies, 4);
@@ -70,4 +74,15 @@ test("player can care for a guest and restore light before a fog wave", () => {
   tendLamp(state);
   for (let i = 0; i < 3; i++) advanceInn(state);
   assert.equal(state.recap.frightened, 0);
+  assert.equal(state.chores.length, 3);
+  state.player.x = 6;
+  state.player.y = 6;
+  doChore(state);
+  assert.equal(state.supplies, 5);
+  doChore(state);
+  assert.equal(state.supplies, 5);
+  assert.match(state.message, /closer/);
+  updateInn(state, 20);
+  assert.ok(state.chores.every((chore) => chore.done));
+  assert.equal(state.supplies, 5);
 });

@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import {
-  ROOM_SIZE, LAMP, createInn, setDestination, movePlayer, updateInn,
-  careForGuest, tendLamp, advanceInn,
+  ROOM_SIZE, LAMP, STATIONS, createInn, setDestination, movePlayer, updateInn,
+  careForGuest, doChore, tendLamp, advanceInn,
 } from "./inn-sim.js";
 
 const state = createInn();
@@ -14,15 +14,17 @@ const start = document.querySelector("#inn-start");
 let started = false;
 
 function renderStatus() {
-  const phase = state.phase === "night" ? `Night, wave ${state.turn + 1} of 3` : state.phase;
+  const remaining = state.chores.filter((chore) => !chore.done).length;
+  const phase = state.phase === "night" ? `Night, wave ${state.turn + 1} of 3`
+    : state.phase === "morning" ? `Morning · chores ${state.chores.length - remaining}/${state.chores.length}` : state.phase;
   const summary = `Day ${state.day} · ${phase} · Supplies ${state.supplies} · Oil ${state.oil} · Light ${state.light}/3`;
   if (status.textContent !== summary) status.textContent = summary;
   if (journal.textContent !== state.message) journal.textContent = state.message;
   advance.textContent = state.phase === "day" ? "Welcome the night"
     : state.phase === "night" ? "Face the fog" : "Begin a new day";
-  care.textContent = state.phase === "night" ? "Comfort guest" : "Care for guest";
+  care.textContent = state.phase === "night" ? "Comfort guest" : state.phase === "morning" ? "Do chore" : "Care for guest";
   advance.disabled = !started;
-  care.disabled = !started || state.phase === "morning";
+  care.disabled = !started || (state.phase === "morning" && remaining === 0);
   lamp.disabled = !started || state.phase === "morning";
 }
 
@@ -31,7 +33,7 @@ start.addEventListener("click", () => {
   start.hidden = true;
   renderStatus();
 });
-for (const [button, action] of [[advance, advanceInn], [care, careForGuest], [lamp, tendLamp]]) {
+for (const [button, action] of [[advance, advanceInn], [care, () => state.phase === "morning" ? doChore(state) : careForGuest(state)], [lamp, tendLamp]]) {
   button.addEventListener("click", () => { action(state); renderStatus(); });
 }
 renderStatus();
@@ -61,6 +63,11 @@ class InnScene extends Phaser.Scene {
     this.add.ellipse(lampPosition.x, lampPosition.y + 3, 35, 18, 0x68533f).setDepth(lampPosition.y);
     this.add.text(lampPosition.x, lampPosition.y - 20, "✦", { fontSize: "30px", color: "#ffe8a4" }).setOrigin(0.5).setDepth(lampPosition.y + 1);
     this.add.text(lampPosition.x, lampPosition.y + 20, "LAMP", { fontSize: "15px", color: "#fff5ce", backgroundColor: "#34483a", padding: { x: 4, y: 2 } }).setOrigin(0.5).setDepth(1000);
+    this.stations = STATIONS.map((station) => {
+      const p = project(station.x, station.y);
+      this.add.rectangle(p.x, p.y, 18, 10, 0x6d5840).setDepth(p.y);
+      return { station, label: this.label(station.name.split(" ")[1].toUpperCase()) };
+    });
 
     this.characters = [
       { actor: state.player, sprite: this.add.image(0, 0, "player"), label: this.label("YOU") },
@@ -120,6 +127,11 @@ class InnScene extends Phaser.Scene {
       sprite.setPosition(p.x, p.y - 25).setDepth(p.y);
       label.setPosition(p.x, p.y - 60);
       if (guest) label.setText(`${guest.name} ${guest.fear ? "!" : guest.cared ? "✓" : "○"}`);
+    }
+    for (const { station, label } of this.stations) {
+      const p = project(station.x, station.y);
+      const chore = state.chores.find((item) => item.id === station.id);
+      label.setPosition(p.x, p.y - 28).setText(chore ? `${chore.done ? "✓" : "○"} ${station.name}` : station.name.split(" ").slice(1).join(" "));
     }
     renderStatus();
   }

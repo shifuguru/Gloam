@@ -23,9 +23,9 @@ The existing Pages workflow uploads the source directly and needs to be updated 
 
 ## Play
 
-In the isometric slice, start the inn, then tap a floor tile to move, or focus the game and use arrow keys or WASD. Three bot helpers visit and care for guests during the day and guard them at night. Move close to a guest to help or comfort them, or to the lamp to spend oil and restore its light. Start the night when ready, then face three fog waves; the lamp dims after each wave. Morning brings fresh supplies and oil.
+In the isometric slice, start the inn, then tap a floor tile to move, or focus the game and use arrow keys or WASD. Three bot helpers visit and care for guests during the day and guard them at night. Move close to a guest to help or comfort them, or to the lamp to spend oil and restore its light. Start the night when ready, then face three fog waves; the lamp dims after each wave. Morning adds three chores: restock the pantry, fetch oil, and repair the shutter. Helpers finish them if you wait, and the next day cannot begin until they are done.
 
-The original choice-based prototype remains available below it. Both are single-player prototypes; online multiplayer, saving, freeform building, and additional hauntings are not implemented yet. The isometric artwork is placeholder art.
+The original choice-based prototype is available in the expandable section below the game. Both are single-player prototypes; online multiplayer, saving, freeform building, and additional hauntings are not implemented yet. The isometric artwork is placeholder art.
 
 ## Test
 
