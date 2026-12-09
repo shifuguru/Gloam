@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#141c1a">
-    <meta name="description" content="Play Gloam, a cozy horror game set in an inn on a haunted coast.">
+    <meta name="description" content="As the new co-owners of an ancient inn you must satisfy your guests first and foremost, but second foremost - watch out for the fog! There are all manner of hostile and non-hostile entities passing through this way during the night. Ensure you tend to your own maintenance as you're well aware no one in their right mind would.. well anyway enjoy your time as keepers of the inn!">
     <title>Gloam — Keep a light on</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
@@ -24,9 +24,16 @@
         <section class="play-section" id="play">
           <div class="section-wrap">
             <h1 class="game-heading">The Last Light Inn</h1>
+            <details class="game-desc">
+              <summary>A note from the last keeper</summary>
+              <p>As the new co-owners of an ancient inn you must satisfy your guests first and foremost, but second foremost - <em>watch out for the fog!</em> There are all manner of hostile and non-hostile entities passing through this way during the night. Ensure you tend to your own maintenance as you're well aware no one in their right mind would.. well anyway enjoy your time as keepers of the inn!</p>
+            </details>
             <div class="inn-game">
               <div id="inn-status" class="inn-status" aria-live="polite"></div>
+              <p id="inn-objective" class="inn-objective"></p>
+              <p id="inn-here" class="inn-here"></p>
               <div id="inn-canvas" class="inn-canvas"></div>
+              <ul id="inn-tasks" class="inn-tasks" aria-label="What needs tending"></ul>
               <div class="inn-actions">
                 <button id="inn-start" type="button">Start the inn</button>
                 <button id="inn-care" type="button">Care for guest</button>
@@ -36,11 +43,11 @@
               <p id="inn-journal" class="inn-journal" aria-live="polite"></p>
               <details class="inn-help">
                 <summary>How to play</summary>
-                <p class="inn-instructions">Start the inn, then tap a floor tile to walk. On a keyboard, focus the inn and use arrow keys or WASD. Move close to a guest or the lamp to help.</p>
+                <p class="inn-instructions">Start the inn. The gold ring is you. The list under the room is what still needs tending — tap a task to walk there, or tap the floor. On a keyboard, focus the inn and use arrow keys or WASD.</p>
                 <p class="inn-instructions">Your three helpers care for guests during the day and guard them at night. Each fog wave dims the lamp; frightened guests can be comforted. In the morning, restock the pantry, fetch oil, and repair the shutter before the next day begins. Helpers will do the chores if you wait.</p>
               </details>
             </div>
-            <p class="prototype-note"><span>✳</span> Single-player with three bot helpers. Art and gameplay are early placeholders; online play and saving are not yet available.</p>
+            <p class="prototype-note"><span>✳</span> Single-player with three bot helpers. The common room is a first furnished space; online play and saving are not yet available.</p>
             <details class="original-game">
               <summary>Play the original choice-based prototype</summary>
               <div id="game" class="game" aria-live="polite"></div>
