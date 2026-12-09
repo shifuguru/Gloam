@@ -1,26 +1,31 @@
 # Gloam
 
-A small, browser-playable prototype of a lighthouse inn on a haunted coast.
+A browser-playable prototype of a lighthouse inn on a haunted coast.
+
+## Game vision
+
+Gloam is planned as a four-player online co-op cozy horror game. Players work together to keep the inn's guests safe from sea haunts through the night, then restock supplies and handle duties, maintenance, and repairs before the next night.
 
 ## Run locally
 
-From the project directory, start a static server:
+Install dependencies and start the development server:
 
 ```sh
-python3 -m http.server 8000
+npm install
+npm run dev
 ```
 
-Open [http://localhost:8000](http://localhost:8000). No dependencies or build step are required.
+Open the local address printed by Vite. Build the production site with `npm run build`, and preview it with `npm run preview`.
 
 ## GitHub Pages
 
-The site deploys to [shifuguru.github.io/Gloam/](https://shifuguru.github.io/Gloam/) when changes are pushed to `main`. In repository settings, Pages must use **GitHub Actions** as its source. The workflow can also be started manually from the Actions tab.
+The existing Pages workflow uploads the source directly and needs to be updated to build and upload `dist` before it can deploy the new isometric game. In repository settings, Pages must use **GitHub Actions** as its source.
 
 ## Play
 
-Care for three guests during the day, prepare the inn at dusk, and make three choices to survive the night. Your preparations and the guests' moods affect the haunting; the morning recap explains what happened. Start another day to keep playing.
+In the isometric slice, start the inn, then tap a floor tile to move, or focus the game and use arrow keys or WASD. Three bot helpers visit and care for guests during the day and guard them at night. Move close to a guest to help or comfort them, or to the lamp to spend oil and restore its light. Start the night when ready, then face three fog waves; the lamp dims after each wave. Morning brings fresh supplies and oil.
 
-This is a single-player prototype. Multiplayer, voice chat, saving, freeform building, and additional hauntings are not implemented yet.
+The original choice-based prototype remains available below it. Both are single-player prototypes; online multiplayer, saving, freeform building, and additional hauntings are not implemented yet. The isometric artwork is placeholder art.
 
 ## Test
 

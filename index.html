@@ -9,6 +9,7 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
     <script type="module" src="src/app.js"></script>
+    <script type="module" src="src/inn-view.js"></script>
   </head>
   <body>
     <div class="site-shell">
@@ -51,7 +52,7 @@
           <div class="section-kicker"><span>01 / THE WORLD OF GLOAM</span><span class="kicker-star">✳</span></div>
           <div class="intro-grid">
             <h2>Somewhere between<br><em>comfort</em> and the unknown.</h2>
-            <div><p>On an island at the edge of the map, the Last Light Inn welcomes anyone seeking shelter. Even those who aren’t quite living.</p><p>Make it a place worth coming back to. Just remember to keep the lamp lit when the fog rolls in.</p></div>
+            <div><p>On an island at the edge of the map, the Last Light Inn welcomes anyone seeking shelter. Even those who aren’t quite living.</p><p>Gloam is envisioned as a four-player online co-op game: care for guests together, keep them safe from the sea's haunts, and restock and repair the inn when morning comes.</p></div>
           </div>
           <div class="pillars">
             <article><span class="pillar-icon">☼</span><span class="pillar-number">01</span><h3>Make yourself at home</h3><p>Cook a warm meal, tend to your guests, and find comfort in the little things.</p><span class="pillar-tag">BY DAY</span></article>
@@ -63,9 +64,23 @@
         <section class="play-section" id="play">
           <div class="section-wrap">
             <div class="section-kicker"><span>02 / YOUR FIRST NIGHT</span><span class="kicker-star">✳</span></div>
-            <div class="play-heading"><div><p class="eyebrow">A SMALL, PLAYABLE PROTOTYPE</p><h2>There’s room <em>at the inn.</em></h2></div><p>One inn, three guests, and something in the fog. Your choices during the day will follow you into the night.</p></div>
+            <div class="play-heading"><div><p class="eyebrow">AN ISOMETRIC PLAYABLE SLICE</p><h2>There’s room <em>at the inn.</em></h2></div><p>Care for guests with three bot helpers, tend the lamp, and face the fog together.</p></div>
+            <div class="inn-game">
+              <div id="inn-status" class="inn-status" aria-live="polite"></div>
+              <div id="inn-canvas" class="inn-canvas"></div>
+              <p class="inn-instructions">Start the inn, then tap a floor tile to walk. On a keyboard, focus the inn and use arrow keys or WASD. Move close to a guest or the lamp to help.</p>
+              <p class="inn-instructions">Your three helpers care for guests during the day and guard them at night. Each fog wave dims the lamp; frightened guests can be comforted. Morning brings more supplies and oil.</p>
+              <div class="inn-actions">
+                <button id="inn-start" type="button">Start the inn</button>
+                <button id="inn-care" type="button">Care for guest</button>
+                <button id="inn-lamp" type="button">Tend lamp · 1 oil</button>
+                <button id="inn-advance" type="button">Welcome the night</button>
+              </div>
+              <p id="inn-journal" class="inn-journal" aria-live="polite"></p>
+            </div>
+            <p class="prototype-note"><span>✳</span> Single-player with three bot helpers. Art and gameplay are early placeholders; online play and saving are not yet available.</p>
+            <div class="play-heading"><div><p class="eyebrow">THE ORIGINAL PROTOTYPE</p><h2>A story <em>by the fire.</em></h2></div><p>The earlier choice-based prototype remains here to play.</p></div>
             <div id="game" class="game" aria-live="polite"></div>
-            <p class="prototype-note"><span>✳</span> This is an early single-player prototype. The world of Gloam is still growing.</p>
           </div>
         </section>
       </main>
