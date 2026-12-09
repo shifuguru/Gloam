@@ -2,9 +2,9 @@
 
 A browser-playable prototype of a lighthouse inn on a haunted coast.
 
-## Game vision
-
 Gloam is planned as a four-player online co-op cozy horror game. Players work together to keep the inn's guests safe from sea haunts through the night, then restock supplies and handle duties, maintenance, and repairs before the next night.
+
+Play: https://shifuguru.github.io/Gloam/
 
 ## Run locally
 
@@ -32,3 +32,5 @@ The original choice-based prototype remains available below it. Both are single-
 ```sh
 node --test
 ```
+
+An independent project by Shifuguru.
