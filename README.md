@@ -2,7 +2,7 @@ Gloam
 
 An independent browser-based game project.
 
-Play: https://shifuguru.github.io/gloam/
+Play: https://shifuguru.github.io/Gloam/
 
 Local Development
 
