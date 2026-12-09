@@ -1,9 +1,9 @@
 export const ROOM_SIZE = 8;
 export const LAMP = { x: 1, y: 5 };
 export const STATIONS = [
-  { id: "pantry", name: "Restock pantry", x: 6, y: 6 },
-  { id: "oil", name: "Fetch oil", x: 0, y: 6 },
-  { id: "shutter", name: "Repair shutter", x: 3, y: 0 },
+  { id: "pantry", name: "Restock pantry", place: "the pantry", x: 6, y: 6 },
+  { id: "oil", name: "Fetch oil", place: "the oil cask", x: 0, y: 6 },
+  { id: "shutter", name: "Repair shutter", place: "the shutter", x: 3, y: 0 },
 ];
 const GUESTS = [
   { name: "Mabel", x: 1, y: 1 },
@@ -28,7 +28,7 @@ export function createInn() {
     guests: GUESTS.map((guest) => ({ ...guest, cared: false, fear: 0 })),
     chores: [],
     recap: null,
-    message: "The inn is open. Your helpers are checking on the guests.",
+    message: "Daytime in the common room. Walk to a guest and care for them, or wait for a helper.",
   };
 }
 
@@ -177,4 +177,107 @@ export function advanceInn(state) {
     state.recap = null;
     message(state, "A new day begins. The inn is restocked and repaired.");
   }
+}
+
+function nearest(state, spots) {
+  return spots
+    .map((spot, index) => ({ ...spot, index, d: distance(state.player, spot) }))
+    .sort((a, b) => a.d - b.d || a.index - b.index)[0];
+}
+
+export function innGuide(state) {
+  const places = [
+    { id: "lamp", name: "the lamp", x: LAMP.x, y: LAMP.y },
+    ...state.guests.map((guest) => ({ id: guest.name, name: guest.name, x: guest.x, y: guest.y })),
+    ...STATIONS.map((station) => ({ id: station.id, name: station.place, x: station.x, y: station.y })),
+  ];
+  const closest = nearest(state, places);
+  const at = places
+    .map((spot) => ({ ...spot, d: distance(state.player, spot) }))
+    .filter((spot) => spot.d <= REACH)
+    .sort((a, b) => a.d - b.d)[0];
+  const here = at
+    ? `You are at ${at.name}.`
+    : closest.d > 3
+      ? "You are crossing the common room."
+      : `You are on the inn floor, nearest ${closest.name}.`;
+
+  const lampTask = {
+    id: "lamp",
+    label: `Lamp is ${state.light >= 2 ? "steady" : "dim"} · ${state.light}/3`,
+    detail: state.light >= 3 ? "Already bright" : "Walk over and spend 1 oil",
+    done: state.light >= 3,
+    urgent: state.phase === "night" && state.light < 2,
+    x: LAMP.x,
+    y: LAMP.y,
+  };
+  const guestTasks = state.guests.map((guest) => {
+    if (state.phase === "night") {
+      return {
+        id: guest.name,
+        label: guest.fear ? `${guest.name} is frightened` : `${guest.name} is calm`,
+        detail: guest.fear ? "Walk over, then comfort them" : "Calm for this wave",
+        done: !guest.fear,
+        urgent: guest.fear > 0,
+        x: guest.x,
+        y: guest.y,
+      };
+    }
+    return {
+      id: guest.name,
+      label: guest.cared ? `${guest.name} is settled` : `${guest.name} needs care`,
+      detail: guest.cared ? "Settled for the day" : state.supplies < 1 ? "No supplies left to spend" : "Walk to the guest, then care for them",
+      done: guest.cared,
+      urgent: !guest.cared,
+      x: guest.x,
+      y: guest.y,
+    };
+  });
+
+  if (state.phase === "morning") {
+    const chores = state.chores.length ? state.chores : STATIONS.map((station) => ({ ...station, done: false }));
+    const tasks = chores.map((chore) => ({
+      id: chore.id,
+      label: chore.done ? `${chore.name} — done` : chore.name,
+      detail: chore.done ? "Finished" : "Walk up and do it, or wait for a helper",
+      done: Boolean(chore.done),
+      urgent: !chore.done,
+      x: chore.x,
+      y: chore.y,
+    }));
+    const left = tasks.filter((task) => !task.done).length;
+    const chore = chores
+      .filter((item) => !item.done && distance(state.player, item) <= REACH)
+      .sort((a, b) => distance(state.player, a) - distance(state.player, b))[0];
+    return {
+      objective: left
+        ? `${left} morning ${left === 1 ? "chore needs" : "chores need"} you before the next day.`
+        : "The inn is restocked and repaired. Begin the new day when you are ready.",
+      here,
+      action: chore ? chore.name : left ? "Move to a chore" : "Chores are done",
+      tasks,
+    };
+  }
+
+  const waiting = guestTasks.filter((task) => !task.done).length;
+  let objective;
+  let action;
+  const guest = state.guests
+    .filter((item) => distance(state.player, item) <= REACH)
+    .sort((a, b) => distance(state.player, a) - distance(state.player, b))[0];
+  if (state.phase === "night") {
+    const afraid = state.guests.filter((item) => item.fear).length;
+    if (afraid && state.light < 2) objective = "The lamp is dim and guests are afraid. Tend the light, then stand with them.";
+    else if (afraid) objective = `${afraid} ${afraid === 1 ? "guest needs" : "guests need"} comforting before the next wave.`;
+    else if (state.light < 2) objective = "The lamp is fading. Walk over and tend it before the next wave.";
+    else objective = "The inn is holding. Face the next wave when you are ready.";
+    action = !guest ? "Move closer to a guest" : guest.fear ? `Comfort ${guest.name}` : `${guest.name} is calm`;
+    return { objective, here, action, tasks: [lampTask, ...guestTasks] };
+  }
+
+  if (!waiting) objective = "Everyone is settled. Tend the lamp, then welcome the night.";
+  else if (state.supplies < 1) objective = "Supplies are gone, so no more guest care until morning.";
+  else objective = `Care for ${waiting} ${waiting === 1 ? "guest" : "guests"} before the sea fret rolls in.`;
+  action = !guest ? "Move closer to a guest" : guest.cared ? `${guest.name} is settled` : `Care for ${guest.name}`;
+  return { objective, here, action, tasks: [...guestTasks, lampTask] };
 }

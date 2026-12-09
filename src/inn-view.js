@@ -1,7 +1,7 @@
 import * as Phaser from "../vendor/phaser.esm.min.js";
 import {
   ROOM_SIZE, STATIONS, createInn, setDestination, movePlayer, updateInn,
-  careForGuest, doChore, tendLamp, advanceInn, distance,
+  careForGuest, doChore, tendLamp, advanceInn, distance, innGuide,
 } from "./inn-sim.js";
 import { FLOOR_Z, VIEW_H, VIEW_W, project, unproject } from "./render/iso.js";
 import { CAST, FRAME_H, FRAME_W, makeCharacterSheet, makeMark, makeShadow } from "./render/characters.js";
@@ -15,30 +15,61 @@ import { CAT_AT, FURNITURE, GLOWS, LIGHTHOUSE, SHUTTER_AT, bakeWorld } from "./r
 const state = createInn();
 const status = document.querySelector("#inn-status");
 const journal = document.querySelector("#inn-journal");
+const objectiveEl = document.querySelector("#inn-objective");
+const hereEl = document.querySelector("#inn-here");
+const taskList = document.querySelector("#inn-tasks");
 const advance = document.querySelector("#inn-advance");
 const care = document.querySelector("#inn-care");
 const lamp = document.querySelector("#inn-lamp");
 const start = document.querySelector("#inn-start");
 let started = false;
+let taskSignature = "";
 
 function renderStatus() {
+  const guide = innGuide(state);
   const remaining = state.chores.filter((chore) => !chore.done).length;
-  const phase = state.phase === "night" ? `Night, wave ${state.turn + 1} of 3`
-    : state.phase === "morning" ? `Morning · chores ${state.chores.length - remaining}/${state.chores.length}` : state.phase;
-  const summary = `Day ${state.day} · ${phase} · Supplies ${state.supplies} · Oil ${state.oil} · Light ${state.light}/3`;
+  const phase = state.phase === "night" ? `Night · fog ${state.turn + 1}/3`
+    : state.phase === "morning" ? "Morning" : "Daytime";
+  const summary = `${phase} · Day ${state.day} · Supplies ${state.supplies} · Oil ${state.oil} · Lamp ${state.light}/3`;
   if (status.textContent !== summary) status.textContent = summary;
   if (journal.textContent !== state.message) journal.textContent = state.message;
+  objectiveEl.textContent = started ? guide.objective : "Start the inn. The list below the room is what needs you.";
+  hereEl.textContent = started ? guide.here : "You begin on the front of the common-room floor. The gold ring is you.";
   advance.textContent = state.phase === "day" ? "Welcome the night"
     : state.phase === "night" ? "Face the fog" : "Begin a new day";
-  care.textContent = state.phase === "night" ? "Comfort guest" : state.phase === "morning" ? "Do chore" : "Care for guest";
+  care.textContent = started ? guide.action : "Care for guest";
   advance.disabled = !started;
   care.disabled = !started || (state.phase === "morning" && remaining === 0);
   lamp.disabled = !started || state.phase === "morning";
+  const signature = `${started}|${guide.tasks.map((task) => `${task.id}:${task.done}:${task.urgent}:${task.label}:${task.detail}`).join("|")}`;
+  if (signature === taskSignature) return;
+  taskSignature = signature;
+  taskList.replaceChildren(...guide.tasks.map((task) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = task.done ? "done" : task.urgent ? "urgent" : "";
+    button.disabled = !started;
+    const mark = document.createElement("span");
+    mark.className = "task-mark";
+    mark.textContent = task.done ? "✓" : task.urgent ? "!" : "○";
+    const copy = document.createElement("span");
+    const title = document.createElement("strong");
+    title.textContent = task.label;
+    const detail = document.createElement("small");
+    detail.textContent = task.detail;
+    copy.append(title, detail);
+    button.append(mark, copy);
+    button.addEventListener("click", () => setDestination(state, task.x, task.y));
+    item.append(button);
+    return item;
+  }));
 }
 
 start.addEventListener("click", () => {
   started = true;
   start.hidden = true;
+  taskSignature = "";
   renderStatus();
 });
 for (const [button, action] of [[advance, advanceInn], [care, () => state.phase === "morning" ? doChore(state) : careForGuest(state)], [lamp, tendLamp]]) {
@@ -157,6 +188,7 @@ class InnScene extends Phaser.Scene {
     this.beam = this.add.graphics().setDepth(6400).setBlendMode(Phaser.BlendModes.ADD);
     this.add.image(0, 0, "vignette").setOrigin(0, 0).setDepth(7200).setAlpha(0.8);
     this.marker = this.add.image(0, 0, "marker").setDepth(3).setVisible(false);
+    this.youRing = this.add.ellipse(0, 0, 34, 14, 0xf0d48a, 0.34).setStrokeStyle(3, 0xf0d48a);
 
     const people = [
       { actor: state.player, kind: "keeper", name: "You", facing: "front", flip: false },
@@ -189,7 +221,7 @@ class InnScene extends Phaser.Scene {
 
     const canvas = this.game.canvas;
     canvas.tabIndex = 0;
-    canvas.setAttribute("aria-label", "Isometric inn. Tap a floor tile to move, or focus this area and use arrow keys or WASD.");
+    canvas.setAttribute("aria-label", "Isometric inn. The gold ring is you. Tap a floor tile or a task to walk.");
     this.keys = new Set();
     canvas.addEventListener("keydown", (event) => {
       const key = event.key.toLowerCase();
@@ -258,6 +290,7 @@ class InnScene extends Phaser.Scene {
       sprite.setFlipX(sprite._flip);
       const bob = kind === "elowen" ? -3 + Math.sin(now / 420) * 1.6 : moving ? 0 : Math.sin(now / 320 + actor.x) * 0.7;
       const p = project(actor.x, actor.y, FLOOR_Z);
+      if (kind === "keeper") this.youRing.setPosition(p.x, p.y + 2).setDepth(p.y - 1);
       sprite.setPosition(p.x, p.y + bob).setDepth(p.y);
       shadow.setPosition(p.x, p.y + 2).setDepth(p.y - 2).setAlpha(kind === "elowen" ? 0.2 : 0.85);
       label.setPosition(p.x, p.y - 62);

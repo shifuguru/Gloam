@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createInn, updateInn, setDestination, movePlayer, careForGuest, doChore, tendLamp, advanceInn } from "./inn-sim.js";
+import { createInn, updateInn, setDestination, movePlayer, careForGuest, doChore, tendLamp, advanceInn, innGuide, LAMP } from "./inn-sim.js";
 
 test("helpers travel to their assigned guests and spend supplies once", () => {
   const state = createInn();
@@ -85,4 +85,33 @@ test("player can care for a guest and restore light before a fog wave", () => {
   updateInn(state, 20);
   assert.ok(state.chores.every((chore) => chore.done));
   assert.equal(state.supplies, 5);
+});
+
+test("guide names where you are and what still needs tending", () => {
+  const state = createInn();
+  const before = state.supplies;
+  state.player.x = 1;
+  state.player.y = 1;
+  const day = innGuide(state);
+  assert.equal(state.supplies, before);
+  assert.match(day.here, /Mabel/);
+  assert.equal(day.action, "Care for Mabel");
+  assert.match(day.objective, /Care for 3 guests/);
+  assert.equal(day.tasks.filter((task) => task.urgent).length, 3);
+  state.player.x = LAMP.x;
+  state.player.y = LAMP.y;
+  assert.match(innGuide(state).here, /at the lamp/);
+  advanceInn(state);
+  advanceInn(state);
+  advanceInn(state);
+  advanceInn(state);
+  assert.equal(state.phase, "morning");
+  const morning = innGuide(state);
+  assert.match(morning.objective, /3 morning chores/);
+  assert.deepEqual(morning.tasks.map((task) => task.id), ["pantry", "oil", "shutter"]);
+  state.player.x = 6;
+  state.player.y = 6;
+  const atPantry = innGuide(state);
+  assert.match(atPantry.here, /pantry/);
+  assert.equal(atPantry.action, "Restock pantry");
 });
