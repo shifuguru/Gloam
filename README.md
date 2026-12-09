@@ -25,7 +25,7 @@ GitHub Pages serves the source files directly. The isometric game loads Phaser 3
 
 In the isometric slice, start the inn. The gold ring is you, and the list under the room shows what still needs tending — tap a task to walk there, tap a floor tile, or focus the game and use arrow keys or WASD. Three bot helpers visit and care for guests during the day and guard them at night. Move close to a guest to help or comfort them, or to the lamp to spend oil and restore its light. Start the night when ready, then face three fog waves; the lamp dims after each wave. Morning adds three chores: restock the pantry, fetch oil, and repair the shutter. Helpers finish them if you wait, and the next day cannot begin until they are done.
 
-The original choice-based prototype is available in the expandable section below the game. Both are single-player prototypes; online multiplayer, saving, freeform building, and additional hauntings are not implemented yet. The common room uses an original isometric pixel tileset.
+The original choice-based prototype is available in the expandable section below the game. Both are single-player prototypes; online multiplayer, saving, freeform building, and additional hauntings are not implemented yet. The isometric inn, terrain, and characters are handcrafted pixel art.
 
 ## Test
 

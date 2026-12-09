@@ -1,8 +1,16 @@
 import * as Phaser from "../vendor/phaser.esm.min.js";
 import {
-  ROOM_SIZE, LAMP, STATIONS, createInn, setDestination, movePlayer, updateInn,
-  careForGuest, doChore, tendLamp, advanceInn, innGuide,
+  ROOM_SIZE, STATIONS, createInn, setDestination, movePlayer, updateInn,
+  careForGuest, doChore, tendLamp, advanceInn, distance, innGuide,
 } from "./inn-sim.js";
+import { FLOOR_Z, VIEW_H, VIEW_W, project, unproject } from "./render/iso.js";
+import { CAST, FRAME_H, FRAME_W, makeCharacterSheet, makeMark, makeShadow } from "./render/characters.js";
+import {
+  makeBar, makeBarrel, makeBasket, makeChair, makeCrate, makeFireSheet, makeGlow,
+  makeHearth, makeMarker, makeOilStores, makePantry, makePlant, makePot, makeSack, makeSettle,
+  makeShutter, makeStool, makeTable, makeVignette, makeCatSheet,
+} from "./render/props.js";
+import { CAT_AT, FURNITURE, GLOWS, LIGHTHOUSE, SHUTTER_AT, bakeWorld } from "./render/world.js";
 
 const state = createInn();
 const status = document.querySelector("#inn-status");
@@ -69,92 +77,152 @@ for (const [button, action] of [[advance, advanceInn], [care, () => state.phase 
 }
 renderStatus();
 
-const TILE_W = 32;
-const TILE_H = 16;
-const origin = { x: 304, y: 112 };
-const ART = "assets/inn";
+const LABEL = {
+  fontFamily: "Georgia, Palatino, serif",
+  fontSize: "13px",
+  color: "#f6edd8",
+  stroke: "#1a120c",
+  strokeThickness: 4,
+};
 
-function project(x, y) {
-  return { x: origin.x + (x - y) * TILE_W, y: origin.y + (x + y) * TILE_H };
+function addSheet(scene, key, canvas, frameWidth, frameHeight) {
+  const tex = scene.textures.addCanvas(key, canvas);
+  const cols = Math.round(canvas.width / frameWidth);
+  const rows = Math.round(canvas.height / frameHeight);
+  let index = 0;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      tex.add(index, 0, col * frameWidth, row * frameHeight, frameWidth, frameHeight);
+      index++;
+    }
+  }
+  return tex;
 }
 
-function diamond(x, y) {
-  const p = project(x, y);
-  return [
-    { x: p.x, y: p.y - TILE_H },
-    { x: p.x + TILE_W, y: p.y },
-    { x: p.x, y: p.y + TILE_H },
-    { x: p.x - TILE_W, y: p.y },
-  ];
+function addImage(scene, key, canvas) {
+  return scene.textures.addCanvas(key, canvas);
 }
 
 class InnScene extends Phaser.Scene {
-  preload() {
-    this.load.setPath(ART);
-    this.load.json("layout", "layout.json");
-    for (const name of [
-      "room", "bed-mabel", "bed-finn", "bed-elowen", "cupboard", "barrel", "table", "plant",
-      "hearth-0", "hearth-1", "shutter", "glass",
-      "player-0", "player-1", "fern-0", "fern-1", "moss-0", "moss-1", "pip-0", "pip-1",
-      "mabel-0", "mabel-1", "finn-0", "finn-1", "elowen-0", "elowen-1",
-    ]) this.load.image(name, `${name}.png`);
-  }
-
   create() {
-    const layout = this.cache.json.get("layout");
-    this.add.image(0, 0, "room").setOrigin(0).setDepth(-2);
-    for (const [key, item] of Object.entries(layout.furniture)) {
-      const p = project(item.x, item.y);
-      this.add.image(p.x, p.y, key).setOrigin(item.ax / item.w, item.ay / item.h).setDepth(p.y - 6);
+    addImage(this, "world", bakeWorld());
+    this.add.image(0, 0, "world").setOrigin(0, 0).setDepth(0);
+
+    const singles = {
+      table: makeTable(), stool: makeStool(), chair: makeChair(), bar: makeBar(), hearth: makeHearth(),
+      "pantry-full": makePantry(true), "pantry-low": makePantry(false),
+      "oil-full": makeOilStores(true), "oil-low": makeOilStores(false),
+      barrel: makeBarrel(), crate: makeCrate(), sack: makeSack(),
+      "shutter-broken": makeShutter(true), "shutter-fixed": makeShutter(false),
+      settle: makeSettle(), pot: makePot(), plant: makePlant(), basket: makeBasket(),
+      glow: makeGlow(), marker: makeMarker(), shadow: makeShadow(),
+      vignette: makeVignette(VIEW_W, VIEW_H),
+    };
+    for (const [key, canvas] of Object.entries(singles)) addImage(this, key, canvas);
+    addSheet(this, "fire-0", makeFireSheet(0), 16, 28);
+    addSheet(this, "fire-1", makeFireSheet(1), 16, 28);
+    addSheet(this, "fire-2", makeFireSheet(2), 16, 28);
+    addSheet(this, "cat", makeCatSheet(), 16, 16);
+    addImage(this, "mark-fear", makeMark("fear"));
+    addImage(this, "mark-cared", makeMark("cared"));
+    addImage(this, "mark-need", makeMark("need"));
+
+    for (const kind of Object.keys(CAST)) {
+      addSheet(this, kind, makeCharacterSheet(kind), FRAME_W, FRAME_H);
+      for (const [facing, startFrame] of [["front", 0], ["back", 7]]) {
+        this.anims.create({
+          key: `${kind}-walk-${facing}`,
+          frames: this.anims.generateFrameNumbers(kind, { start: startFrame, end: startFrame + 3 }),
+          frameRate: 8,
+          repeat: -1,
+        });
+        this.anims.create({
+          key: `${kind}-idle-${facing}`,
+          frames: this.anims.generateFrameNumbers(kind, { frames: [startFrame + 4, startFrame + 4, startFrame + 4, startFrame + 5] }),
+          frameRate: 3,
+          repeat: -1,
+        });
+        this.anims.create({
+          key: `${kind}-act-${facing}`,
+          frames: this.anims.generateFrameNumbers(kind, { frames: [startFrame + 6, startFrame + 6, startFrame + 4] }),
+          frameRate: 6,
+          repeat: 0,
+        });
+      }
     }
-    const hearth = layout.hearth;
-    const hearthAt = project(hearth.x, hearth.y);
-    this.hearth = this.add.image(hearthAt.x, hearthAt.y, "hearth-0")
-      .setOrigin(hearth.ax / hearth.w, hearth.ay / hearth.h)
-      .setDepth(hearthAt.y - 2);
-    this.windowAt = layout.window;
-    this.glass = this.add.image(this.windowAt.x, this.windowAt.y, "glass").setDepth(2);
-    this.shutter = this.add.image(this.windowAt.x, this.windowAt.y + 4, "shutter").setDepth(3).setScale(1.4);
+    for (const size of [0, 1, 2]) {
+      this.anims.create({
+        key: `fire-${size}-burn`,
+        frames: this.anims.generateFrameNumbers(`fire-${size}`, { start: 0, end: 3 }),
+        frameRate: 8,
+        repeat: -1,
+      });
+    }
+    this.anims.create({
+      key: "cat-idle",
+      frames: this.anims.generateFrameNumbers("cat", { frames: [0, 1] }),
+      frameRate: 2,
+      repeat: -1,
+    });
 
-    this.placeLabel(6, 6, "Pantry", -10);
-    this.placeLabel(0, 6, "Oil", -8);
-    this.placeLabel(LAMP.x, LAMP.y, "Lamp", 18);
+    this.props = FURNITURE.map((item) => {
+      const key = item.kind === "pantry" ? "pantry-full" : item.kind === "oil" ? "oil-full" : item.kind;
+      const sprite = this.add.image(0, 0, key).setOrigin(0.5, 1);
+      return { ...item, sprite };
+    });
+    this.shutter = this.add.image(0, 0, "shutter-broken").setOrigin(0.5, 0.8).setDepth(2);
+    const fireAt = project(0.62, 5.05, 22);
+    this.fire = this.add.sprite(fireAt.x, fireAt.y, "fire-2", 0).setOrigin(0.5, 1).setDepth(fireAt.y + 4);
+    this.fire.play("fire-2-burn");
+    const catAt = project(CAT_AT.x, CAT_AT.y, FLOOR_Z);
+    this.cat = this.add.sprite(catAt.x, catAt.y, "cat", 0).setOrigin(0.5, 1).setDepth(catAt.y);
+    this.cat.play("cat-idle");
 
-    const lampPosition = project(LAMP.x, LAMP.y);
-    this.glow = this.add.ellipse(lampPosition.x + 6, lampPosition.y - 28, 90, 48, 0xffd27a, 0.28)
-      .setBlendMode(Phaser.BlendModes.ADD).setDepth(lampPosition.y - 1);
-    this.veil = this.add.rectangle(320, 200, 640, 400, 0x101c1c, 0).setDepth(28);
-    this.mist = [0, 1, 2, 3].map((i) => this.add.ellipse(80 + i * 150, 372, 180, 28, 0xd5e2d6, 0.12).setDepth(32));
+    this.glows = GLOWS.map((glow) => {
+      const p = project(glow.x, glow.y, glow.z);
+      const sprite = this.add.image(p.x, p.y, "glow").setBlendMode(Phaser.BlendModes.ADD).setDepth(5200).setScale(glow.scale).setAlpha(0.55);
+      return { ...glow, sprite };
+    });
+    this.phaseTint = this.add.rectangle(VIEW_W / 2, VIEW_H / 2, VIEW_W, VIEW_H, 0xfff0d0, 0.05)
+      .setDepth(4500).setBlendMode(Phaser.BlendModes.ADD);
+    this.beam = this.add.graphics().setDepth(6400).setBlendMode(Phaser.BlendModes.ADD);
+    this.add.image(0, 0, "vignette").setOrigin(0, 0).setDepth(7200).setAlpha(0.8);
+    this.marker = this.add.image(0, 0, "marker").setDepth(3).setVisible(false);
+    this.youRing = this.add.ellipse(0, 0, 34, 14, 0xf0d48a, 0.34).setStrokeStyle(3, 0xf0d48a);
 
-    this.markers = this.add.graphics();
-    this.youRing = this.add.ellipse(0, 0, 34, 14, 0xf0d48a, 0.34).setStrokeStyle(4, 0xf0d48a);
-    this.characters = [
-      { actor: state.player, key: "player", sprite: this.person("player"), label: this.label("You", "#ffe7a8", "15px"), you: true },
-      ...state.bots.map((bot) => ({
-        actor: bot,
-        key: bot.name.toLowerCase(),
-        sprite: this.person(bot.name.toLowerCase()),
-        label: this.label(bot.name, "#fff8e2", "13px"),
-      })),
+    const people = [
+      { actor: state.player, kind: "keeper", name: "You", facing: "front", flip: false },
+      ...state.bots.map((bot) => ({ actor: bot, kind: bot.name.toLowerCase(), name: bot.name, facing: "front", flip: false })),
       ...state.guests.map((guest) => ({
         actor: guest,
-        key: guest.name.toLowerCase(),
-        sprite: this.person(guest.name.toLowerCase()),
-        label: this.label(guest.name, "#fff8e2", "13px"),
+        kind: guest.name.toLowerCase(),
+        name: guest.name,
         guest,
+        facing: "front",
+        flip: guest.name === "Finn",
       })),
     ];
-    this.stationBadges = STATIONS.map((station) => ({ station, badge: this.label("", "#fff4d2", "12px") }));
-    this.add.text(14, 10, "COMMON ROOM", {
-      fontFamily: "Georgia, serif", fontSize: "13px", color: "#efe6d2",
-    }).setScrollFactor(0).setDepth(1000).setAlpha(0.9);
-    this.cameras.main.setZoom(1.22);
-    this.cameras.main.centerOn(312, 198);
+    this.characters = people.map((person) => {
+      const sprite = this.add.sprite(0, 0, person.kind, 0).setOrigin(0.5, 1);
+      const shadow = this.add.image(0, 0, "shadow").setOrigin(0.5, 0.5);
+      const label = this.add.text(0, 0, person.name, LABEL).setOrigin(0.5, 1).setDepth(8000);
+      const mark = this.add.image(0, 0, "mark-need").setDepth(8000).setVisible(false);
+      sprite.setScale(person.kind === "pip" ? 1.15 : 1.28);
+      if (person.kind === "elowen") sprite.setAlpha(0.8);
+      sprite._facing = person.facing;
+      sprite._flip = person.flip;
+      return { ...person, sprite, shadow, label, mark };
+    });
+    this.choreLabels = STATIONS.map(() => this.add.text(0, 0, "", { ...LABEL, fontSize: "12px", color: "#ffe0a0" }).setOrigin(0.5, 1).setDepth(8000));
+    this.lastMessage = state.message;
+    this.playerEmote = 0;
+    this.botEmote = [0, 0, 0];
+    this.prevCared = state.guests.map((guest) => guest.cared);
 
-    this.keys = new Set();
     const canvas = this.game.canvas;
     canvas.tabIndex = 0;
-    canvas.setAttribute("aria-label", "Common room of the inn. The gold ring is you. Tap a floor tile or a task to walk.");
+    canvas.setAttribute("aria-label", "Isometric inn. The gold ring is you. Tap a floor tile or a task to walk.");
+    this.keys = new Set();
     canvas.addEventListener("keydown", (event) => {
       const key = event.key.toLowerCase();
       if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)) {
@@ -166,36 +234,17 @@ class InnScene extends Phaser.Scene {
     canvas.addEventListener("blur", () => this.keys.clear());
     this.input.on("pointerdown", (pointer) => {
       canvas.focus({ preventScroll: true });
-      const a = (pointer.worldX - origin.x) / TILE_W;
-      const b = (pointer.worldY - origin.y) / TILE_H;
-      const x = (a + b) / 2;
-      const y = (b - a) / 2;
-      if (started && x >= -0.5 && x <= ROOM_SIZE - 0.5 && y >= -0.5 && y <= ROOM_SIZE - 0.5) {
-        setDestination(state, x, y);
+      const point = unproject(pointer.x, pointer.y, FLOOR_Z);
+      if (started && point.x >= -0.5 && point.x <= ROOM_SIZE - 0.5 && point.y >= -0.5 && point.y <= ROOM_SIZE - 0.5) {
+        setDestination(state, point.x, point.y);
       }
     });
   }
 
-  label(text, color = "#fff8e2", fontSize = "15px") {
-    return this.add.text(0, 0, text, {
-      fontFamily: "Georgia, serif",
-      fontSize,
-      color,
-      backgroundColor: "#24382c",
-      padding: { x: 5, y: 2 },
-    }).setOrigin(0.5).setDepth(1000);
-  }
-
-  placeLabel(x, y, text, lift) {
-    const p = project(x, y);
-    this.add.text(p.x, p.y + lift, text, {
-      fontFamily: "Georgia, serif", fontSize: "13px", color: "#fff6df",
-      backgroundColor: "#3d3228", padding: { x: 4, y: 1 },
-    }).setOrigin(0.5).setDepth(p.y + 2);
-  }
-
-  person(key) {
-    return this.add.image(0, 0, `${key}-0`).setOrigin(0.5, 0.92).setScale(1.15);
+  place(sprite, x, y, z = FLOOR_Z) {
+    const p = project(x, y, z);
+    sprite.setPosition(p.x, p.y).setDepth(p.y);
+    return p;
   }
 
   update(_time, delta) {
@@ -206,69 +255,121 @@ class InnScene extends Phaser.Scene {
       if (horizontal || vertical) movePlayer(state, horizontal + vertical, vertical - horizontal, seconds);
       updateInn(state, seconds);
     }
-    const night = state.phase === "night";
-    this.cameras.main.setBackgroundColor("#1c2a28");
-    this.veil.setFillStyle(night ? 0x0c1818 : 0xc4b48a, 1).setAlpha(night ? 0.34 : state.phase === "morning" ? 0.1 : 0);
-    this.glow.setAlpha(0.1 + state.light * 0.14).setScale(0.7 + state.light * 0.18);
-    this.hearth.setTexture(Math.floor(this.time.now / 280) % 2 ? "hearth-1" : "hearth-0");
-    this.hearth.setTint(state.light ? 0xffffff : 0x7a736c);
-    this.glass.setTint(night ? (state.light ? 0xf0d090 : 0x243038) : state.phase === "morning" ? 0xf3e2b8 : 0xc5d7ea);
-    const shutter = state.chores.find((chore) => chore.id === "shutter");
-    const boarded = Boolean(shutter && !shutter.done);
-    this.shutter.setVisible(boarded).setDepth(4);
-    this.glass.setVisible(!boarded);
-    for (const puff of this.mist) puff.setAlpha(night ? 0.16 + (3 - state.light) * 0.06 : 0.07);
+    if (state.message !== this.lastMessage) {
+      if (/^You /.test(state.message)) this.playerEmote = this.time.now + 780;
+      this.lastMessage = state.message;
+    }
+    state.guests.forEach((guest, index) => {
+      if (guest.cared && !this.prevCared[index] && distance(state.bots[index], guest) <= 1.3) {
+        this.botEmote[index] = this.time.now + 780;
+      }
+      this.prevCared[index] = guest.cared;
+    });
 
-    this.markers.clear();
-    if (started) {
-      const tileX = Math.max(0, Math.min(ROOM_SIZE - 1, Math.round(state.player.x)));
-      const tileY = Math.max(0, Math.min(ROOM_SIZE - 1, Math.round(state.player.y)));
-      const feet = project(state.player.x, state.player.y);
-      this.markers.setDepth(feet.y - 1);
-      this.markers.lineStyle(2, 0xf0d48a, 1);
-      this.markers.strokePoints(diamond(tileX, tileY), true);
-      this.markers.fillStyle(0xf0d48a, 0.16);
-      this.markers.fillPoints(diamond(tileX, tileY), true);
-      if (state.player.target) {
-        const target = project(state.player.target.x, state.player.target.y);
-        this.markers.lineStyle(2, 0xf0d48a, 0.9);
-        this.markers.strokeEllipse(target.x, target.y, 14, 8);
+    const now = this.time.now;
+    for (const person of this.characters) {
+      const { actor, sprite, shadow, label, mark, guest, kind } = person;
+      const prev = sprite._prev || { x: actor.x, y: actor.y };
+      const dx = actor.x - prev.x;
+      const dy = actor.y - prev.y;
+      sprite._prev = { x: actor.x, y: actor.y };
+      if (Math.hypot(dx, dy) > 0.004) {
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          sprite._facing = dx >= 0 ? "front" : "back";
+          sprite._flip = false;
+        } else {
+          sprite._facing = dy >= 0 ? "front" : "back";
+          sprite._flip = true;
+        }
+      }
+      const moving = Math.hypot(dx, dy) > 0.004;
+      const emote = kind === "keeper" ? this.playerEmote : kind === "fern" ? this.botEmote[0] : kind === "moss" ? this.botEmote[1] : kind === "pip" ? this.botEmote[2] : 0;
+      const action = emote > now ? "act" : moving ? "walk" : "idle";
+      const anim = `${kind}-${action}-${sprite._facing}`;
+      if (sprite.anims.currentAnim?.key !== anim) sprite.play(anim, true);
+      sprite.setFlipX(sprite._flip);
+      const bob = kind === "elowen" ? -3 + Math.sin(now / 420) * 1.6 : moving ? 0 : Math.sin(now / 320 + actor.x) * 0.7;
+      const p = project(actor.x, actor.y, FLOOR_Z);
+      if (kind === "keeper") this.youRing.setPosition(p.x, p.y + 2).setDepth(p.y - 1);
+      sprite.setPosition(p.x, p.y + bob).setDepth(p.y);
+      shadow.setPosition(p.x, p.y + 2).setDepth(p.y - 2).setAlpha(kind === "elowen" ? 0.2 : 0.85);
+      label.setPosition(p.x, p.y - 62);
+      if (guest) {
+        const feared = guest.fear > 0;
+        mark.setVisible(feared || guest.cared || state.phase === "day");
+        mark.setTexture(feared ? "mark-fear" : guest.cared ? "mark-cared" : "mark-need");
+        mark.setPosition(p.x + 16, p.y - 66 + (feared ? Math.sin(now / 120) * 1.5 : 0));
       }
     }
 
-    const step = Math.floor(this.time.now / 160) % 2;
-    const pulse = 0.65 + Math.sin(this.time.now / 220) * 0.35;
-    for (const { actor, key, sprite, label, you } of this.characters) {
-      const p = project(actor.x, actor.y);
-      const previous = sprite.getData("sx");
-      const moved = previous !== undefined && Math.abs(p.x - previous) + Math.abs(p.y - sprite.getData("sy")) > 0.35;
-      sprite.setData("sx", p.x);
-      sprite.setData("sy", p.y);
-      sprite.setTexture(`${key}-${moved ? step : 0}`);
-      if (previous !== undefined && Math.abs(p.x - previous) > 0.2) sprite.setFlipX(p.x < previous);
-      sprite.setPosition(p.x, p.y).setDepth(you ? p.y + 12 : p.y + 8);
-      const near = Math.hypot(actor.x - state.player.x, actor.y - state.player.y) <= 1.25;
-      label.setVisible(Boolean(you || near)).setPosition(p.x, p.y - (you ? 62 : 54));
-      if (you) this.youRing.setPosition(p.x, p.y + 1).setDepth(p.y + 1);
+    const pantryDone = !state.chores.some((chore) => chore.id === "pantry" && !chore.done);
+    const oilDone = !state.chores.some((chore) => chore.id === "oil" && !chore.done);
+    const shutterDone = !state.chores.some((chore) => chore.id === "shutter" && !chore.done);
+    for (const prop of this.props) {
+      const key = prop.kind === "pantry" ? (pantryDone ? "pantry-full" : "pantry-low")
+        : prop.kind === "oil" ? (oilDone ? "oil-full" : "oil-low") : prop.kind;
+      if (prop.sprite.texture.key !== key) prop.sprite.setTexture(key);
+      this.place(prop.sprite, prop.x, prop.y);
     }
-    for (const { station, badge } of this.stationBadges) {
+    const shutterPos = project(SHUTTER_AT.x, SHUTTER_AT.y, SHUTTER_AT.z);
+    this.shutter.setTexture(shutterDone ? "shutter-fixed" : "shutter-broken").setPosition(shutterPos.x, shutterPos.y).setDepth(8);
+    const fireKey = state.light <= 0 ? "fire-0" : state.light === 1 ? "fire-1" : "fire-2";
+    if (this.fire.texture.key !== fireKey) this.fire.play(`${fireKey}-burn`);
+    const hearth = this.props.find((prop) => prop.kind === "hearth");
+    const flame = project(0.55, 5.22, 18);
+    this.fire.setPosition(flame.x, flame.y).setDepth((hearth?.sprite.depth ?? flame.y) + 6);
+
+    if (state.player.target) {
+      const m = project(state.player.target.x, state.player.target.y, FLOOR_Z);
+      this.marker.setPosition(m.x, m.y).setVisible(true).setAlpha(0.45 + Math.sin(now / 160) * 0.35);
+    } else this.marker.setVisible(false);
+
+    STATIONS.forEach((station, index) => {
       const chore = state.chores.find((item) => item.id === station.id);
-      const p = project(station.x, station.y);
-      const lift = station.id === "pantry" ? 54 : station.id === "shutter" ? 36 : 36;
-      badge.setText(chore && !chore.done ? "needs work" : "").setVisible(Boolean(chore && !chore.done)).setAlpha(pulse);
-      badge.setPosition(station.id === "shutter" ? this.windowAt.x : p.x, station.id === "shutter" ? this.windowAt.y - 22 : p.y - lift);
+      const label = this.choreLabels[index];
+      const p = project(station.x, station.y, FLOOR_Z);
+      label.setPosition(p.x, p.y - 30);
+      label.setText(chore ? `${chore.done ? "✓" : "○"} ${station.name}` : "");
+    });
+
+    const night = state.phase === "night";
+    const morning = state.phase === "morning";
+    this.phaseTint.setFillStyle(night ? 0x071018 : 0xffe6bf, night ? 0.38 : morning ? 0.1 : 0.06);
+    this.phaseTint.setBlendMode(night ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD);
+    const hearthScale = [0.28, 0.42, 0.62, 0.78][state.light] ?? 0.5;
+    for (const glow of this.glows) {
+      const bright = glow.id === "hearth" ? hearthScale : night ? glow.scale * 1.15 : glow.scale * 0.75;
+      glow.sprite.setScale(bright).setAlpha(glow.id === "hearth" ? 0.22 + state.light * 0.1 : night ? 0.42 : 0.24);
     }
+    this.drawBeam(now, night ? 0.34 : 0.07);
     renderStatus();
+  }
+
+  drawBeam(now, alpha) {
+    this.beam.clear();
+    const angle = -2.2 + Math.sin(now / 2200) * 0.7;
+    const spread = 0.16;
+    const len = 240;
+    this.beam.fillStyle(0xffe3a8, alpha);
+    this.beam.beginPath();
+    this.beam.moveTo(LIGHTHOUSE.x, LIGHTHOUSE.y);
+    this.beam.lineTo(LIGHTHOUSE.x + Math.cos(angle - spread) * len, LIGHTHOUSE.y + Math.sin(angle - spread) * len * 0.55);
+    this.beam.lineTo(LIGHTHOUSE.x + Math.cos(angle + spread) * len, LIGHTHOUSE.y + Math.sin(angle + spread) * len * 0.55);
+    this.beam.closePath();
+    this.beam.fillPath();
   }
 }
 
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: "inn-canvas",
-  width: 640,
-  height: 400,
-  backgroundColor: "#1c2a28",
+  width: VIEW_W,
+  height: VIEW_H,
+  backgroundColor: "#101820",
   pixelArt: true,
+  antialias: false,
+  roundPixels: true,
+  banner: false,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: InnScene,
 });

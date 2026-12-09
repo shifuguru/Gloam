@@ -94,7 +94,7 @@ test("guide names where you are and what still needs tending", () => {
   state.player.y = 1;
   const day = innGuide(state);
   assert.equal(state.supplies, before);
-  assert.match(day.here, /Mabel's bed/);
+  assert.match(day.here, /Mabel/);
   assert.equal(day.action, "Care for Mabel");
   assert.match(day.objective, /Care for 3 guests/);
   assert.equal(day.tasks.filter((task) => task.urgent).length, 3);

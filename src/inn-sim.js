@@ -28,7 +28,7 @@ export function createInn() {
     guests: GUESTS.map((guest) => ({ ...guest, cared: false, fear: 0 })),
     chores: [],
     recap: null,
-    message: "Daytime in the common room. Walk to a bed and care for the guest, or wait for a helper.",
+    message: "Daytime in the common room. Walk to a guest and care for them, or wait for a helper.",
   };
 }
 
@@ -188,7 +188,7 @@ function nearest(state, spots) {
 export function innGuide(state) {
   const places = [
     { id: "lamp", name: "the lamp", x: LAMP.x, y: LAMP.y },
-    ...state.guests.map((guest) => ({ id: guest.name, name: `${guest.name}'s bed`, x: guest.x, y: guest.y })),
+    ...state.guests.map((guest) => ({ id: guest.name, name: guest.name, x: guest.x, y: guest.y })),
     ...STATIONS.map((station) => ({ id: station.id, name: station.place, x: station.x, y: station.y })),
   ];
   const closest = nearest(state, places);
@@ -226,7 +226,7 @@ export function innGuide(state) {
     return {
       id: guest.name,
       label: guest.cared ? `${guest.name} is settled` : `${guest.name} needs care`,
-      detail: guest.cared ? "Settled for the day" : state.supplies < 1 ? "No supplies left to spend" : "Walk to the bed, then care for them",
+      detail: guest.cared ? "Settled for the day" : state.supplies < 1 ? "No supplies left to spend" : "Walk to the guest, then care for them",
       done: guest.cared,
       urgent: !guest.cared,
       x: guest.x,
