@@ -1,5 +1,10 @@
 export const ROOM_SIZE = 8;
 export const LAMP = { x: 1, y: 5 };
+export const STATIONS = [
+  { id: "pantry", name: "Restock pantry", x: 6, y: 6 },
+  { id: "oil", name: "Fetch oil", x: 0, y: 6 },
+  { id: "shutter", name: "Repair shutter", x: 3, y: 0 },
+];
 const GUESTS = [
   { name: "Mabel", x: 1, y: 1 },
   { name: "Finn", x: 5, y: 1 },
@@ -21,6 +26,7 @@ export function createInn() {
     player: { x: 3, y: 6, target: null },
     bots: ["Fern", "Moss", "Pip"].map((name, i) => ({ name, x: 2 + i, y: 4, guest: i, delay: 6 })),
     guests: GUESTS.map((guest) => ({ ...guest, cared: false, fear: 0 })),
+    chores: [],
     recap: null,
     message: "The inn is open. Your helpers are checking on the guests.",
   };
@@ -60,6 +66,13 @@ export function updateInn(state, seconds) {
     state.player.target = null;
   }
   for (const bot of state.bots) {
+    if (state.phase === "morning") {
+      const assigned = state.chores.find((chore) => chore.id === bot.chore && !chore.done);
+      const chore = assigned || state.chores.find((item) => !item.done);
+      if (chore && distance(bot, chore) > 0.8) moveToward(bot, chore, Math.min(seconds * 1.2, distance(bot, chore) - 0.8));
+      if (chore && distance(bot, chore) <= 0.81) finishChore(state, chore, bot.name);
+      continue;
+    }
     const guest = state.guests[bot.guest];
     let travelTime = seconds;
     if (state.phase === "day" && bot.delay > 0) {
@@ -96,6 +109,23 @@ export function careForGuest(state) {
   }
 }
 
+function finishChore(state, chore, who) {
+  if (chore.done) return;
+  chore.done = true;
+  if (chore.id === "pantry") state.supplies += 3;
+  if (chore.id === "oil") state.oil += 2;
+  message(state, `${who} finished: ${chore.name}.`);
+}
+
+export function doChore(state) {
+  if (state.phase !== "morning") return message(state, "Chores wait until morning.");
+  const chore = state.chores
+    .filter((item) => !item.done && distance(state.player, item) <= REACH)
+    .sort((a, b) => distance(state.player, a) - distance(state.player, b))[0];
+  if (!chore) return message(state, "Move closer to an unfinished chore.");
+  finishChore(state, chore, "You");
+}
+
 export function tendLamp(state) {
   if (state.phase === "morning") return message(state, "The lamp can be tended when the new day begins.");
   if (distance(state.player, LAMP) > REACH) return message(state, "Move closer to the lamp to tend it.");
@@ -130,17 +160,21 @@ export function advanceInn(state) {
     if (state.turn === 3) {
       state.phase = "morning";
       state.recap = { frightened: state.guests.filter((guest) => guest.fear > 0).length };
-      message(state, `Morning arrives. ${state.recap.frightened} of 3 guests are frightened.`);
+      state.chores = STATIONS.map((station) => ({ ...station, done: false }));
+      state.bots.forEach((bot, index) => { bot.chore = state.chores[index].id; bot.delay = 0; });
+      message(state, `Morning arrives. ${state.recap.frightened} of 3 guests are frightened. Restock and repair the inn.`);
     }
+  } else if (state.chores.some((chore) => !chore.done)) {
+    message(state, "Finish restocking and repairs before the new day begins.");
   } else {
     state.day++;
     state.phase = "day";
     state.turn = 0;
-    state.supplies += 3;
-    state.oil += 2;
+    state.light = 2;
+    state.chores = [];
     state.guests.forEach((guest) => { guest.cared = false; guest.fear = 0; });
     state.bots.forEach((bot) => { bot.delay = 6; });
     state.recap = null;
-    message(state, "A new day begins. Fresh supplies and oil arrive.");
+    message(state, "A new day begins. The inn is restocked and repaired.");
   }
 }
