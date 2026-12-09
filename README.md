@@ -1,24 +1,16 @@
 Gloam
 
-An independent browser-based game project exploring atmosphere, world-building and interactive experiences.
+An independent browser-based game project.
 
-Development
+Play: https://shifuguru.github.io/gloam/
 
-The project runs locally using a static HTTP server.
+Local Development
+
+Run a local HTTP server:
 
 python3 -m http.server 8000
 
 Open http://localhost:8000 in your browser.
-
-No dependencies or build step are currently required.
-
-Testing
-
-node --test
-
-Deployment
-
-The project is configured for deployment through GitHub Pages.
 
 ⸻
 
