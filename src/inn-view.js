@@ -3,7 +3,7 @@ import {
   ROOM_SIZE, STATIONS, createInn, setDestination, movePlayer, updateInn,
   careForGuest, doChore, tendLamp, advanceInn, distance, innGuide,
 } from "./inn-sim.js";
-import { FLOOR_Z, VIEW_H, VIEW_W, project, unproject } from "./render/iso.js";
+import { CAMERA_ZOOM, FLOOR_Z, VIEW_H, VIEW_W, project, unproject } from "./render/iso.js";
 import { CAST, FRAME_H, FRAME_W, makeCharacterSheet, makeMark, makeShadow } from "./render/characters.js";
 import {
   makeBar, makeBarrel, makeBasket, makeChair, makeCrate, makeFireSheet, makeGlow,
@@ -186,7 +186,7 @@ class InnScene extends Phaser.Scene {
     this.phaseTint = this.add.rectangle(VIEW_W / 2, VIEW_H / 2, VIEW_W, VIEW_H, 0xfff0d0, 0.05)
       .setDepth(4500).setBlendMode(Phaser.BlendModes.ADD);
     this.beam = this.add.graphics().setDepth(6400).setBlendMode(Phaser.BlendModes.ADD);
-    this.add.image(0, 0, "vignette").setOrigin(0, 0).setDepth(7200).setAlpha(0.8);
+    this.vignette = this.add.image(0, 0, "vignette").setOrigin(0, 0).setDepth(7200).setAlpha(0.8);
     this.marker = this.add.image(0, 0, "marker").setDepth(3).setVisible(false);
     this.youRing = this.add.ellipse(0, 0, 34, 14, 0xf0d48a, 0.34).setStrokeStyle(3, 0xf0d48a);
 
@@ -234,11 +234,34 @@ class InnScene extends Phaser.Scene {
     canvas.addEventListener("blur", () => this.keys.clear());
     this.input.on("pointerdown", (pointer) => {
       canvas.focus({ preventScroll: true });
-      const point = unproject(pointer.x, pointer.y, FLOOR_Z);
+      const point = unproject(pointer.worldX, pointer.worldY, FLOOR_Z);
       if (started && point.x >= -0.5 && point.x <= ROOM_SIZE - 0.5 && point.y >= -0.5 && point.y <= ROOM_SIZE - 0.5) {
         setDestination(state, point.x, point.y);
       }
     });
+
+    const cam = this.cameras.main;
+    cam.setZoom(CAMERA_ZOOM);
+    cam.roundPixels = true;
+    const spawn = project(state.player.x, state.player.y, FLOOR_Z);
+    cam.centerOn(spawn.x, spawn.y - 40);
+    this.frameCamera(1);
+  }
+
+  frameCamera(delta) {
+    const cam = this.cameras.main;
+    const focus = project(state.player.x, state.player.y, FLOOR_Z);
+    const targetX = focus.x - cam.width / 2;
+    const targetY = focus.y - 40 - cam.height / 2;
+    const glide = 1 - Math.exp(-delta / 140);
+    cam.scrollX = Phaser.Math.Linear(cam.scrollX, targetX, glide);
+    cam.scrollY = Phaser.Math.Linear(cam.scrollY, targetY, glide);
+    const midX = cam.scrollX + cam.width / 2;
+    const midY = cam.scrollY + cam.height / 2;
+    const viewW = cam.width / cam.zoom;
+    const viewH = cam.height / cam.zoom;
+    this.phaseTint.setPosition(midX, midY).setScale(viewW / VIEW_W, viewH / VIEW_H);
+    this.vignette.setPosition(midX - viewW / 2, midY - viewH / 2).setScale(viewW / VIEW_W, viewH / VIEW_H);
   }
 
   place(sprite, x, y, z = FLOOR_Z) {
@@ -342,6 +365,7 @@ class InnScene extends Phaser.Scene {
       glow.sprite.setScale(bright).setAlpha(glow.id === "hearth" ? 0.22 + state.light * 0.1 : night ? 0.42 : 0.24);
     }
     this.drawBeam(now, night ? 0.34 : 0.07);
+    this.frameCamera(delta);
     renderStatus();
   }
 

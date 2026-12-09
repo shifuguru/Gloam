@@ -8,6 +8,8 @@ export const ORIGIN = { x: 520, y: 236 };
 export const VIEW_W = 1040;
 export const VIEW_H = 720;
 export const FLOOR_Z = 10;
+// Integer zoom keeps pixels sharp. At 2× the view is about four tiles each side of the player.
+export const CAMERA_ZOOM = 2;
 export const ROOM = 8;
 
 export function project(x, y, z = 0) {
