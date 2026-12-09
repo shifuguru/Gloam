@@ -19,7 +19,7 @@ Open the local address printed by Vite. Build the production site with `npm run 
 
 ## GitHub Pages
 
-The existing Pages workflow uploads the source directly and needs to be updated to build and upload `dist` before it can deploy the new isometric game. In repository settings, Pages must use **GitHub Actions** as its source.
+GitHub Pages serves the source files directly. The isometric game loads Phaser 3.90.0 (MIT) from `vendor/` so it can run without a build step. In repository settings, Pages must use **GitHub Actions** as its source.
 
 ## Play
 

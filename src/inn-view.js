@@ -1,4 +1,4 @@
-import Phaser from "phaser";
+import * as Phaser from "../vendor/phaser.esm.min.js";
 import {
   ROOM_SIZE, LAMP, STATIONS, createInn, setDestination, movePlayer, updateInn,
   careForGuest, doChore, tendLamp, advanceInn,
