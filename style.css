@@ -22,3 +22,16 @@
 .inn-actions button:not(:disabled):hover{background:#526e57}
 .inn-journal{min-height:44px;margin:0 24px 20px;padding-top:14px;border-top:1px solid #d6dacb;color:#526357;line-height:1.5}
 @media(max-width:600px){.inn-status{padding:14px 18px}.inn-instructions{margin:14px 18px}.inn-actions{margin:16px 18px}.inn-actions button{flex:1 1 140px}.inn-journal{margin:0 18px 18px}}
+.play-section{padding:0 0 32px;background:transparent}
+.play-section>.section-wrap{width:min(880px,calc(100% - 32px))}
+.site-header{height:68px;width:min(880px,calc(100% - 32px))}
+.game-heading{font-size:clamp(28px,5vw,42px);line-height:1.1;margin:8px 0 18px}
+.inn-help{border-top:1px solid #d6dacb}
+.inn-help summary,.original-game summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.inn-help summary{padding:0 24px;color:#405b47}
+.inn-help summary::before,.original-game summary::before{content:"▸";margin-right:10px;color:#a5793e}
+.inn-help[open] summary::before,.original-game[open] summary::before{content:"▾"}
+.original-game{margin-top:24px}
+.original-game summary{color:var(--cream)}
+.original-game .game{margin-top:10px}
+@media(max-width:600px){.site-header{height:60px}.game-heading{margin:4px 0 12px}.inn-help summary{padding:0 18px}}
