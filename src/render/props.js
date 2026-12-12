@@ -295,4 +295,151 @@ export function makeCatSheet() {
   return sheet.toCanvas();
 }
 
+export function makeHauntSheet() {
+  const fw = 22;
+  const fh = 30;
+  const sheet = createBuffer(fw * 2, fh);
+  for (let frame = 0; frame < 2; frame += 1) {
+    const buf = createBuffer(fw, fh);
+    const cx = 11;
+    const base = fh - 2 - (frame ? 1 : 0);
+    const robe = hex("#1a2233");
+    const robeLite = hex("#2a3a56");
+    const hood = hex("#101826");
+    const eye = hex("#9fe0ff");
+    for (let y = 0; y < 19; y += 1) {
+      const t = y / 19;
+      const half = Math.round(3 + t * 6);
+      const sway = Math.round(Math.sin((y + frame * 2) / 2.6) * (1 - t));
+      const yy = base - 19 + y;
+      fillRect(buf, cx - half + sway, yy, half * 2, 1, y % 4 === 0 ? robeLite : robe);
+    }
+    fillRect(buf, cx - 6 + (frame ? 1 : -1), base - 1, 3, 2, robeLite);
+    fillRect(buf, cx + 4 - (frame ? 1 : -1), base - 2, 3, 2, robeLite);
+    fillEllipse(buf, cx, base - 21, 6, 7, robe);
+    fillEllipse(buf, cx, base - 21, 4, 6, hood);
+    buf.set(cx - 2, base - 21, eye);
+    buf.set(cx + 2, base - 21, eye);
+    buf.set(cx - 2, base - 22, [159, 224, 255, 120]);
+    buf.set(cx + 2, base - 22, [159, 224, 255, 120]);
+    outline(buf, hex("#070c14"));
+    blit(sheet, buf, frame * fw, 0);
+  }
+  return sheet.toCanvas();
+}
+
+export function makeBed(blanket = "#8d3e48") {
+  const buf = createBuffer(84, 64);
+  const a = localAnchor(84, 64, 18);
+  const cover = hex(blanket);
+  drawBox(buf, a, -0.72, -0.42, 0.72, 0.42, 0, 7, WOOD_L, WOOD, WOOD_D);
+  drawBox(buf, a, -0.66, -0.4, 0.66, 0.4, 7, 13, hex("#efe6d4"), hex("#cfc2aa"), hex("#b0a288"));
+  drawBox(buf, a, -0.62, -0.36, -0.18, 0.36, 13, 17, hex("#f8f5ee"), hex("#e4dcd0"), hex("#cfc6b8"));
+  drawBox(buf, a, -0.16, -0.4, 0.66, 0.4, 12, 16, cover, shade(cover, -22), shade(cover, -38));
+  drawBox(buf, a, -0.18, -0.42, 0.7, -0.34, 12, 19, shade(cover, 20), cover, shade(cover, -30));
+  drawBox(buf, a, -0.78, -0.46, 0.74, 0.46, 0, 4, WOOD_L, WOOD, WOOD_D);
+  drawBox(buf, a, -0.78, -0.46, -0.62, 0.46, 4, 24, WOOD, WOOD_D, WOOD_X);
+  outline(buf, hex("#2a1c12"));
+  return buf.toCanvas();
+}
+
+export function makeDesk() {
+  const buf = createBuffer(88, 70);
+  const a = localAnchor(88, 70, 16);
+  drawBox(buf, a, -0.8, -0.28, 0.8, 0.3, 0, 16, hex("#8a5a34"), hex("#5c3a24"), hex("#3e2818"));
+  drawBox(buf, a, -0.84, -0.3, 0.84, 0.32, 16, 20, WOOD_L, WOOD, WOOD_D);
+  drawBox(buf, a, -0.3, -0.06, 0.18, 0.16, 20, 23, hex("#f2ead2"), hex("#d8ccae"), hex("#b8ac8e"));
+  fillEllipse(buf, a.x + 20, a.y - 26, 3, 3, hex("#c9a24a"));
+  fillRect(buf, a.x + 19, a.y - 30, 2, 4, hex("#e6c878"));
+  fillRect(buf, a.x - 24, a.y - 26, 3, 6, hex("#e6c878"));
+  fillEllipse(buf, a.x - 23, a.y - 28, 2, 2, hex("#ffd080"));
+  outline(buf, hex("#2a1c12"));
+  return buf.toCanvas();
+}
+
+export function makeWardrobe() {
+  const buf = createBuffer(62, 94);
+  const a = localAnchor(62, 94, 18);
+  drawBox(buf, a, -0.46, -0.26, 0.46, 0.28, 0, 50, WOOD, WOOD_D, WOOD_X);
+  drawBox(buf, a, -0.48, -0.28, 0.48, 0.3, 50, 54, WOOD_L, WOOD, WOOD_D);
+  drawBox(buf, a, -0.5, -0.3, 0.5, 0.32, 0, 4, WOOD_D, WOOD_X, WOOD_X);
+  const P = (x, y, z) => ({ x: a.x + (x - y) * 32, y: a.y + (x + y) * 16 - z });
+  line(buf, P(0, 0.3, 5), P(0, 0.3, 49), WOOD_X, 1);
+  fillRect(buf, P(-0.06, 0.3, 26).x, P(-0.06, 0.3, 26).y, 2, 2, hex("#e6c878"));
+  fillRect(buf, P(0.08, 0.3, 26).x, P(0.08, 0.3, 26).y, 2, 2, hex("#e6c878"));
+  outline(buf, hex("#2a1c12"));
+  return buf.toCanvas();
+}
+
+export function makeWell() {
+  const buf = createBuffer(60, 72);
+  const a = localAnchor(60, 72, 18);
+  const P = (x, y, z) => ({ x: a.x + (x - y) * 32, y: a.y + (x + y) * 16 - z });
+  drawBox(buf, a, -0.34, -0.34, 0.34, 0.34, 0, 10, STONE_L, STONE, STONE_D);
+  fillEllipse(buf, P(0, 0, 10).x, P(0, 0, 10).y, 10, 5, STONE_D);
+  fillEllipse(buf, P(0, 0, 10).x, P(0, 0, 10).y + 1, 7, 3, hex("#12242e"));
+  drawBox(buf, a, -0.28, -0.28, -0.22, -0.22, 10, 30, WOOD_L, WOOD, WOOD_D);
+  drawBox(buf, a, 0.22, -0.28, 0.28, -0.22, 10, 30, WOOD_L, WOOD, WOOD_D);
+  drawBox(buf, a, -0.34, -0.3, 0.34, -0.2, 28, 32, WOOD_L, WOOD, WOOD_D);
+  fillTri(buf, P(-0.4, -0.25, 32).x, P(-0.4, -0.25, 32).y, P(0, -0.25, 46).x, P(0, -0.25, 46).y, P(0.4, -0.25, 32).x, P(0.4, -0.25, 32).y, hex("#4a596c"));
+  fillTri(buf, P(-0.4, 0.1, 32).x, P(-0.4, 0.1, 32).y, P(0, 0.1, 46).x, P(0, 0.1, 46).y, P(0.4, 0.1, 32).x, P(0.4, 0.1, 32).y, hex("#2c3848"));
+  outline(buf, hex("#20242a"));
+  return buf.toCanvas();
+}
+
+export function makeWoodpile() {
+  const buf = createBuffer(66, 58);
+  const a = localAnchor(66, 58, 16);
+  const P = (x, y, z) => ({ x: a.x + (x - y) * 32, y: a.y + (x + y) * 16 - z });
+  drawBox(buf, a, -0.5, -0.26, 0.5, 0.26, 0, 3, WOOD_D, WOOD_X, WOOD_X);
+  const rows = [
+    [-0.32, 0, 6], [-0.08, 0, 6], [0.16, 0, 6], [0.36, 0, 6],
+    [-0.22, 0, 12], [0.02, 0, 12], [0.26, 0, 12], [-0.08, 0, 18],
+  ];
+  for (const [x, y, z] of rows) {
+    const p = P(x, y, z);
+    fillEllipse(buf, p.x, p.y, 6, 5, hex("#8a5a34"));
+    fillEllipse(buf, p.x, p.y, 4, 3, hex("#c4894e"));
+    fillEllipse(buf, p.x, p.y, 2, 2, hex("#e0b070"));
+  }
+  drawBox(buf, a, -0.52, -0.28, -0.42, 0.28, 0, 34, WOOD, WOOD_D, WOOD_X);
+  drawBox(buf, a, 0.42, -0.28, 0.52, 0.28, 0, 34, WOOD, WOOD_D, WOOD_X);
+  fillQuad(buf, [P(-0.6, -0.32, 34), P(0.6, -0.32, 34), P(0.6, 0.34, 22), P(-0.6, 0.34, 22)], (x, y) => (Math.floor(y / 4) % 2 ? hex("#6b4328") : hex("#8a5a34")));
+  outline(buf, hex("#2a1c12"));
+  return buf.toCanvas();
+}
+
+export function makeLanternPost() {
+  const buf = createBuffer(34, 84);
+  const a = localAnchor(34, 84, 8);
+  const P = (x, y, z) => ({ x: a.x + (x - y) * 32, y: a.y + (x + y) * 16 - z });
+  drawBox(buf, a, -0.08, -0.08, 0.08, 0.08, 0, 54, WOOD, WOOD_D, WOOD_X);
+  drawBox(buf, a, 0.06, -0.06, 0.34, 0.02, 50, 54, WOOD_D, WOOD_X, WOOD_X);
+  const lamp = P(0.3, -0.02, 46);
+  line(buf, { x: lamp.x, y: lamp.y - 12 }, lamp, IRON, 1);
+  fillRect(buf, lamp.x - 5, lamp.y - 10, 10, 4, IRON);
+  fillRect(buf, lamp.x - 4, lamp.y - 6, 8, 8, hex("#2a2018"));
+  fillRect(buf, lamp.x - 3, lamp.y - 5, 6, 6, hex("#ffcf78"));
+  fillRect(buf, lamp.x - 2, lamp.y - 4, 3, 4, hex("#fff0c8"));
+  outline(buf, hex("#20160e"));
+  return buf.toCanvas();
+}
+
+export function makeSign() {
+  const buf = createBuffer(48, 66);
+  const a = localAnchor(48, 66, 8);
+  const P = (x, y, z) => ({ x: a.x + (x - y) * 32, y: a.y + (x + y) * 16 - z });
+  drawBox(buf, a, -0.06, -0.06, 0.06, 0.06, 0, 40, WOOD, WOOD_D, WOOD_X);
+  drawBox(buf, a, 0.05, -0.05, 0.4, 0.03, 34, 37, WOOD_D, WOOD_X, WOOD_X);
+  const board = P(0.42, -0.01, 30);
+  fillRect(buf, board.x - 12, board.y - 10, 18, 16, hex("#6e4a2c"));
+  fillRect(buf, board.x - 11, board.y - 9, 16, 14, hex("#8a5f38"));
+  fillRect(buf, board.x - 9, board.y - 7, 12, 2, hex("#e6c878"));
+  fillEllipse(buf, board.x - 2, board.y - 1, 4, 3, hex("#cfc6b6"));
+  fillRect(buf, board.x - 4, board.y - 2, 2, 3, hex("#cfc6b6"));
+  fillRect(buf, board.x - 1, board.y - 2, 2, 3, hex("#cfc6b6"));
+  outline(buf, hex("#20160e"));
+  return buf.toCanvas();
+}
+
 export { ORIGIN };

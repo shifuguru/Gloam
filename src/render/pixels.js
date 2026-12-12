@@ -1,4 +1,4 @@
-import { TILE_HH, TILE_HW } from "./iso.js";
+import { TILE_HH, TILE_HW, Z_SCALE } from "./iso.js";
 
 export function hex(h) {
   const n = h.replace("#", "");
@@ -190,7 +190,7 @@ export function stamp(buf, ox, oy, rows, pal, flip = false) {
 export function projector(anchor) {
   return (x, y, z = 0) => ({
     x: anchor.x + (x - y) * TILE_HW,
-    y: anchor.y + (x + y) * TILE_HH - z,
+    y: anchor.y + (x + y) * TILE_HH - z * Z_SCALE,
   });
 }
 
@@ -229,7 +229,7 @@ export function fillDiamond(buf, anchor, tx, ty, z, colorFn) {
     for (let x = x0; x <= x1; x++) {
       if (Math.abs(x - c.x) * TILE_HH + dy * TILE_HW > limit) continue;
       const a = (x - anchor.x) / TILE_HW;
-      const b = (y - anchor.y + z) / TILE_HH;
+      const b = (y - anchor.y + z * Z_SCALE) / TILE_HH;
       const color = colorFn((a + b) / 2, (b - a) / 2, x, y);
       if (color) buf.set(x, y, color);
     }

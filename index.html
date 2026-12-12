@@ -2,8 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#141c1a">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0b1118">
     <meta name="description" content="As the new co-owners of an ancient inn you must satisfy your guests first and foremost, but second foremost - watch out for the fog! There are all manner of hostile and non-hostile entities passing through this way during the night. Ensure you tend to your own maintenance as you're well aware no one in their right mind would.. well anyway enjoy your time as keepers of the inn!">
     <title>Gloam — Keep a light on</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -12,50 +12,66 @@
     <script type="module" src="src/inn-view.js"></script>
   </head>
   <body>
-    <div class="site-shell">
-      <header class="site-header">
-        <a class="wordmark" href="#home" aria-label="Gloam home"><span class="wordmark-icon">✳</span> GLOAM<span class="wordmark-dot">.</span></a>
-        <nav aria-label="Main navigation">
-          <a class="nav-cta" href="#play">Play <span>↗</span></a>
-        </nav>
-      </header>
+    <main id="game-stage" class="game-stage">
+      <div id="inn-canvas" class="stage-canvas" aria-label="Gloam"></div>
+      <div id="scene-tint" class="scene-tint" aria-hidden="true"></div>
+      <div id="scene-vignette" class="scene-vignette" aria-hidden="true"></div>
 
-      <main id="home">
-        <section class="play-section" id="play">
-          <div class="section-wrap">
-            <h1 class="game-heading">The Last Light Inn</h1>
-            <details class="game-desc">
-              <summary>A note from the last keeper</summary>
-              <p>As the new co-owners of an ancient inn you must satisfy your guests first and foremost, but second foremost - <em>watch out for the fog!</em> There are all manner of hostile and non-hostile entities passing through this way during the night. Ensure you tend to your own maintenance as you're well aware no one in their right mind would.. well anyway enjoy your time as keepers of the inn!</p>
-            </details>
-            <div class="inn-game">
-              <div id="inn-status" class="inn-status" aria-live="polite"></div>
-              <p id="inn-objective" class="inn-objective"></p>
-              <p id="inn-here" class="inn-here"></p>
-              <div id="inn-canvas" class="inn-canvas"></div>
-              <ul id="inn-tasks" class="inn-tasks" aria-label="What needs tending"></ul>
-              <div class="inn-actions">
-                <button id="inn-start" type="button">Start the inn</button>
-                <button id="inn-care" type="button">Care for guest</button>
-                <button id="inn-lamp" type="button">Tend lamp · 1 oil</button>
-                <button id="inn-advance" type="button">Welcome the night</button>
-              </div>
-              <p id="inn-journal" class="inn-journal" aria-live="polite"></p>
-              <details class="inn-help">
-                <summary>How to play</summary>
-                <p class="inn-instructions">Start the inn. The gold ring is you. The list under the room is what still needs tending — tap a task to walk there, or tap the floor. On a keyboard, focus the inn and use arrow keys or WASD.</p>
-                <p class="inn-instructions">Your three helpers care for guests during the day and guard them at night. Each fog wave dims the lamp; frightened guests can be comforted. In the morning, restock the pantry, fetch oil, and repair the shutter before the next day begins. Helpers will do the chores if you wait.</p>
-              </details>
-            </div>
-            <p class="prototype-note"><span>✳</span> Single-player with three bot helpers. Online play and saving are not yet available.</p>
-            <details class="original-game">
+      <div class="hud">
+        <header class="hud-bar">
+          <div class="hud-brand"><span class="brand-mark">✳</span><span>GLOAM</span></div>
+          <div id="inn-status" class="hud-status" aria-live="polite"></div>
+          <button id="menu-open" class="hud-icon" type="button" aria-label="Open menu" aria-controls="game-menu">☰</button>
+        </header>
+
+        <section class="hud-panel hud-objective" aria-label="Objective">
+          <p id="inn-objective" class="objective-line"></p>
+          <p id="inn-here" class="here-line"></p>
+        </section>
+
+        <section class="hud-panel hud-tasks" aria-label="What needs tending">
+          <h2 class="panel-title">Tonight's work</h2>
+          <ul id="inn-tasks" class="task-list"></ul>
+        </section>
+
+        <p id="inn-journal" class="hud-journal" aria-live="polite"></p>
+
+        <div class="hud-actions">
+          <button id="inn-care" type="button">Care for guest</button>
+          <button id="inn-lamp" type="button">Tend fire</button>
+          <button id="inn-advance" type="button">Welcome the dusk</button>
+        </div>
+
+        <p class="hud-hint" aria-hidden="true">WASD / arrows or tap to walk · front walls fade</p>
+      </div>
+
+      <div id="inn-start" class="start-overlay">
+        <div class="start-card">
+          <span class="brand-mark start-mark">✳</span>
+          <h1>The Last Light Inn</h1>
+          <p class="start-lede">Keep the hearth burning. Settle the guests before dusk. Watch the fog for what drifts in after dark.</p>
+          <p class="start-note">A quiet inn on a haunted headland. Play with WASD or the arrow keys, or tap where you want the keeper to walk. The gold ring is you.</p>
+          <button type="button" class="start-cta">Enter the inn</button>
+        </div>
+      </div>
+
+      <div id="game-menu" class="menu-overlay" hidden>
+        <div class="menu-card" role="dialog" aria-modal="true" aria-label="Game menu">
+          <header class="menu-head">
+            <h2>How to keep the inn</h2>
+            <button id="menu-close" class="hud-icon" type="button" aria-label="Close menu">✕</button>
+          </header>
+          <div class="menu-body">
+            <p>Start the inn. The gold ring is you. The list at the right is what needs tending — tap a task to walk there or build it, or tap the floor to walk.</p>
+            <p>The inn is three connected areas: the yard out front, the common room, and the guest floor upstairs. Walk through the front door to go in and out, and take the stairs to reach the beds. Front walls fade as you move.</p>
+            <p>Day: settle your guests upstairs before dusk. Dusk: build preparations like wards and cozy rooms, then feed the hearth. Night: haunts drift in from the fog — stand in the firelight to banish them and refill the hearth with oil before it goes out. Morning: restock the pantry, harvest the garden, fetch oil, split wood and repair the shutter. Helpers pitch in if you wait.</p>
+            <details class="menu-original">
               <summary>Play the original choice-based prototype</summary>
               <div id="game" class="game" aria-live="polite"></div>
             </details>
           </div>
-        </section>
-      </main>
-      <footer class="site-footer section-wrap"><a class="wordmark" href="#home"><span class="wordmark-icon">✳</span> GLOAM<span class="wordmark-dot">.</span></a><p>A LITTLE LIGHT IN THE DARK.</p><a href="#home">BACK TO THE TOP ↑</a></footer>
-    </div>
+        </div>
+      </div>
+    </main>
   </body>
 </html>
